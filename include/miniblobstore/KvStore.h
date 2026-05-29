@@ -11,6 +11,11 @@ namespace miniblobstore {
 
 class KvStore {
 public:
+    struct ValueRecord {
+        std::string value;
+        std::uint64_t timestamp;
+    };
+
     struct VerificationError {
         std::uint64_t record_offset;
         std::uint32_t expected_crc32;
@@ -24,8 +29,11 @@ public:
     KvStore& operator=(const KvStore&) = delete;
 
     void put(const std::string& key, const std::string& value);
+    std::uint64_t put_with_timestamp(const std::string& key, const std::string& value);
     std::optional<std::string> get(const std::string& key) const;
+    std::optional<ValueRecord> get_record(const std::string& key) const;
     bool remove(const std::string& key);
+    std::uint64_t remove_with_timestamp(const std::string& key);
     std::size_t size() const;
     std::vector<VerificationError> verify() const;
     void compact();
@@ -38,7 +46,7 @@ private:
     };
 
     void recover();
-    void append_record(const std::string& key, const std::optional<std::string>& value);
+    std::uint64_t append_record(const std::string& key, const std::optional<std::string>& value);
     std::uint64_t next_timestamp();
 
     std::string data_file_;

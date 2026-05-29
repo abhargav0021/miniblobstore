@@ -190,10 +190,25 @@ KvStore::~KvStore()
 
 void KvStore::put(const std::string& key, const std::string& value)
 {
-    append_record(key, value);
+    put_with_timestamp(key, value);
+}
+
+std::uint64_t KvStore::put_with_timestamp(const std::string& key, const std::string& value)
+{
+    return append_record(key, value);
 }
 
 std::optional<std::string> KvStore::get(const std::string& key) const
+{
+    const auto record = get_record(key);
+    if (!record.has_value()) {
+        return std::nullopt;
+    }
+
+    return record->value;
+}
+
+std::optional<KvStore::ValueRecord> KvStore::get_record(const std::string& key) const
 {
     const auto iter = keydir_.find(key);
     if (iter == keydir_.end()) {
@@ -237,14 +252,19 @@ std::optional<std::string> KvStore::get(const std::string& key) const
         throw std::runtime_error("crc32 mismatch while reading key '" + key + "'");
     }
 
-    return value;
+    return ValueRecord{value, entry.timestamp};
 }
 
 bool KvStore::remove(const std::string& key)
 {
     const bool existed = keydir_.find(key) != keydir_.end();
-    append_record(key, std::nullopt);
+    remove_with_timestamp(key);
     return existed;
+}
+
+std::uint64_t KvStore::remove_with_timestamp(const std::string& key)
+{
+    return append_record(key, std::nullopt);
 }
 
 std::size_t KvStore::size() const
@@ -429,7 +449,7 @@ void KvStore::recover()
     }
 }
 
-void KvStore::append_record(const std::string& key, const std::optional<std::string>& value)
+std::uint64_t KvStore::append_record(const std::string& key, const std::optional<std::string>& value)
 {
     const std::uint64_t timestamp = next_timestamp();
     const std::vector<char> record = make_record(timestamp, key, value);
@@ -453,6 +473,8 @@ void KvStore::append_record(const std::string& key, const std::optional<std::str
     } else {
         keydir_.erase(key);
     }
+
+    return timestamp;
 }
 
 std::uint64_t KvStore::next_timestamp()

@@ -55,3 +55,54 @@ OK
 OK
 > exit
 ```
+
+## Distributed Mode
+
+Build the storage node and distributed CLI:
+
+```sh
+cmake --build build
+```
+
+Create a static cluster config:
+
+```text
+replication_factor=3
+write_quorum=2
+read_quorum=2
+node=127.0.0.1:29100
+node=127.0.0.1:29101
+node=127.0.0.1:29102
+```
+
+Start three storage nodes:
+
+```sh
+./build/storage_node 29100 node0.data
+./build/storage_node 29101 node1.data
+./build/storage_node 29102 node2.data
+```
+
+Use the distributed coordinator CLI:
+
+```sh
+./build/distributed_cli cluster.conf
+```
+
+The storage-node TCP protocol is a simple line protocol for whitespace-free keys
+and values:
+
+```text
+GET <key>
+PUT <key> <value>
+DEL <key>
+```
+
+Responses are `VALUE <timestamp> <value>`, `NOT_FOUND`, `OK <timestamp>`, or
+`ERR <message>`.
+
+Run the failover demo:
+
+```sh
+./scripts/demo_failover.sh
+```
